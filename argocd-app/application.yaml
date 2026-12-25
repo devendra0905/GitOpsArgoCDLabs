@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/devendra0905/GitOpsArgoCDLabs.git
     targetRevision: master
-    path: 01-sample-app
+    path: sample-app
   destination:
     server: https://kubernetes.default.svc
     namespace: default
