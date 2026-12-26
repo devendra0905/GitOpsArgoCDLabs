@@ -4,7 +4,7 @@ Hands-on GitOps labs with ArgoCD, Helm charts, Kustomize overlays, and App-of-Ap
 
 ## Repository Structure
 
-- `.github/workflows/` — Central reusable workflows (`central-gh-pages.yaml`, `lint.yaml`, `security-scan.yaml`) connected to CentralGitHubWorkflow
+- `.github/` — Centralized configuration and reusable GitHub Actions workflows connected to `CentralGitHubWorkflow`.
 - `README.md` — Repository overview and structure
 - `releasenotes.md` — Tracks updates, pipeline changes, and repository revisions over time. Release notes automatically published to `gh-pages`.
 
