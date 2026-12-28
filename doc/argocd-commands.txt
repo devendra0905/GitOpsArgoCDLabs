@@ -7,6 +7,15 @@ File: doc/argocd-commands.txt
 --------------------------------------------------------------------------------
 1. PRE-SETUP & CLUSTER VERIFICATION (BASIC)
 --------------------------------------------------------------------------------
+# Check the currently active kubeconfig context and list all available contexts
+kubectl config current-context
+kubectl config get-contexts
+
+# Switch to the kubeadm cluster context if current-context is unset or pointing to a deleted cluster
+kubectl config use-context kubernetes-admin@kubernetes
+
+# Alternative: Temporarily point kubectl to the local admin kubeconfig
+export KUBECONFIG=/etc/kubernetes/admin.conf
 
 # Check all nodes in the Kubernetes cluster and their status (Ready/NotReady)
 kubectl get nodes
@@ -26,6 +35,9 @@ kubectl get deploy,svc,pods -n default
 --------------------------------------------------------------------------------
 2. ARGOCD INSTALLATION & SETUP
 --------------------------------------------------------------------------------
+# Check if the argocd namespace and pods already exist
+kubectl get ns argocd
+kubectl get pods -n argocd
 
 # Create a dedicated namespace for ArgoCD
 kubectl create namespace argocd
@@ -36,17 +48,19 @@ kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/st
 # Alternative: Install ArgoCD using server-side apply (avoids CRD annotation size errors like applicationsets.argoproj.io)
 kubectl apply --server-side -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
+# Wait until all ArgoCD pods report Ready (recommended in scripts/automation)
+kubectl wait --for=condition=Ready pods --all -n argocd --timeout=180s
+
 # Watch ArgoCD pods until all show 1/1 Running status (press Ctrl+C to exit watch)
 kubectl get pods -n argocd -w
 
-# Check all ArgoCD services and deployments
+# Check all ArgoCD services, deployments, statefulsets, and pods
 kubectl get all -n argocd
 
 
 --------------------------------------------------------------------------------
 3. DEPLOYING & MANAGING ARGOCD APPLICATIONS
 --------------------------------------------------------------------------------
-
 # Apply an ArgoCD Application manifest directly from a GitHub raw URL
 kubectl apply -f https://raw.githubusercontent.com/devendra0905/GitOpsArgoCDLabs/master/argocd-app/application.yaml
 
@@ -64,9 +78,8 @@ kubectl get deploy,svc,pods -n default
 
 
 --------------------------------------------------------------------------------
-4. SELF-HEAL & AUTO-SYNC TESTING (INTERMEDIATE)
+4. SELF-HEAL, AUTO-SYNC & ROLLBACK TESTING (INTERMEDIATE)
 --------------------------------------------------------------------------------
-
 # Test 1 (Drift Detection & Self-Heal): Manually scale replicas from 2 to 5
 kubectl scale deployment nginx-gitops --replicas=5 -n default
 
@@ -85,39 +98,54 @@ kubectl annotate application nginx-gitops-app -n argocd argocd.argoproj.io/refre
 # Trigger a manual sync via patch if auto-sync is disabled
 kubectl patch application nginx-gitops-app -n argocd --type merge -p '{"operation":{"initiatedBy":{"username":"admin"},"sync":{"revision":"master"}}}'
 
+# Check deployment rollout history and rollback (using ArgoCD CLI)
+argocd app history nginx-gitops-app
+argocd app rollback nginx-gitops-app <REVISION_ID>
+
 
 --------------------------------------------------------------------------------
 5. ARGOCD WEB UI & CLI ACCESS (INTERMEDIATE TO ADVANCED)
 --------------------------------------------------------------------------------
+# Expose ArgoCD Server UI via NodePort (best for kubeadm labs on EC2)
+kubectl patch svc argocd-server -n argocd -p '{"spec": {"type": "NodePort"}}'
+kubectl get svc argocd-server -n argocd
+# Access in browser: https://<EC2_PUBLIC_IP>:<NODEPORT_443>
+# (Example: https://<EC2_PUBLIC_IP>:31303 — accept self-signed certificate warning)
+# Note: Ensure the assigned NodePort (e.g., 31303) is allowed in EC2 Security Group inbound rules.
 
-# Forward ArgoCD server port to access the Web UI locally (https://localhost:8080)
+# Alternative: Forward ArgoCD server port to access the Web UI locally (https://localhost:8080)
 kubectl port-forward svc/argocd-server -n argocd 8080:443
 
-# Forward ArgoCD server port binding to all interfaces (for remote browser access)
+# Alternative: Forward ArgoCD server port binding to all interfaces (for remote browser access)
 kubectl port-forward --address 0.0.0.0 svc/argocd-server -n argocd 8080:443
 
-# Retrieve the initial ArgoCD admin password
+# Retrieve the initial ArgoCD admin password (Username: admin)
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo
 
 # Delete the initial admin secret after changing the password (security best practice)
 kubectl delete secret argocd-initial-admin-secret -n argocd
+
+# Login via ArgoCD CLI (if installed)
+argocd login <EC2_PUBLIC_IP>:<NODEPORT_443> --username admin --password <PASSWORD> --insecure
+
+# Change admin password using ArgoCD CLI
+argocd account update-password
+
+# Check ArgoCD Application sync status and diffs using ArgoCD CLI
+argocd app list
+argocd app get nginx-gitops-app
+argocd app sync nginx-gitops-app
+argocd app diff nginx-gitops-app
 
 # Check logs of key ArgoCD components for troubleshooting
 kubectl logs -n argocd deployment/argocd-server
 kubectl logs -n argocd deployment/argocd-repo-server
 kubectl logs -n argocd statefulset/argocd-application-controller
 
-# Check ArgoCD Application sync status using ArgoCD CLI (if installed)
-argocd app list
-argocd app get nginx-gitops-app
-argocd app sync nginx-gitops-app
-argocd app diff nginx-gitops-app
-
 
 --------------------------------------------------------------------------------
 6. TROUBLESHOOTING & DEBUGGING (ADVANCED)
 --------------------------------------------------------------------------------
-
 # Check recent events in the argocd namespace to diagnose failures
 kubectl get events -n argocd --sort-by='.metadata.creationTimestamp'
 
@@ -140,7 +168,6 @@ kubectl patch application nginx-gitops-app -n argocd -p '{"metadata":{"finalizer
 --------------------------------------------------------------------------------
 7. COMPLETE CLEANUP & REMOVAL
 --------------------------------------------------------------------------------
-
 # Step 1: Delete the ArgoCD Application
 kubectl delete application nginx-gitops-app -n argocd
 

@@ -2,6 +2,16 @@
 
 ## Release Notes
 
+**Date** - **28 December 2026**
+
+ArgoCD Installation & Web UI Setup (Kubernetes v1.37.4)
+- Verified active 4-node kubeadm cluster (`master-ec2-instance` control-plane + 3 worker nodes in `ap-southeast-2`) by setting the `kubernetes-admin@kubernetes` kubeconfig context.
+- Created the `argocd` namespace and deployed ArgoCD (`stable` manifests) with all 7 core pods running (`1/1 Ready`).
+- Note: Encountered client-side annotation size limit on `applicationsets.argoproj.io` CRD; documented `--server-side` apply as the fix.
+- Retrieved the initial `admin` credentials securely from `argocd-initial-admin-secret`.
+- Patched `argocd-server` Service to `NodePort` (`80:30322/TCP`, `443:31303/TCP`) and verified ArgoCD Web UI login in the browser.
+
+---
 **Date** - **24 December 2026**
 
 - Create ArgoCD & GitOps commands (Basic to Advanced) reference document.
