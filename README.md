@@ -31,5 +31,4 @@ ArgoCD Installation & Web UI Setup (Kubernetes v1.37.4)
 - Pre-configured centralized, reusable GitHub Actions workflows connected to `CentralGitHubWorkflow`.
 
 ---
-
 For any query, please contact: [singh.devops2107@gmail.com](mailto:singh.devops2107@gmail.com)
