@@ -2,6 +2,14 @@
 
 ## Release Notes
 
+**Date** - **30 December 2026**
+
+Production GitOps Manifests & Documentation Sync
+- Added `argocd-app/project.yaml` defining a restricted `AppProject` (`sample-project`) with source repo, destination namespace, and resource whitelists.
+- Added `argocd-app/application-automated.yaml` demonstrating automated sync (`prune: true`, `selfHeal: true`), `CreateNamespace=true`, and exponential retry backoff.
+- Synced `README.md` repository structure with actual paths (`argocd-app/`, `sample-app/`, and `doc/argocd-commands.txt`).
+
+---
 **Date** - **28 December 2026**
 
 ArgoCD Installation & Web UI Setup (Kubernetes v1.37.4)
